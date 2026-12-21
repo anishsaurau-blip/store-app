@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.nuskhalab.app/app.store.ayurveda.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.nuskhalab.app/app.store.ayurveda.MainActivity
+TotalTime: 1339
+WaitTime: 1349
+Complete
