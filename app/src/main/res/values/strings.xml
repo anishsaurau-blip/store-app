@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name comes from APP_NAME in gradle.properties -->
+    <string name="tab_home">Home</string>
+    <string name="tab_kit">The Kit</string>
+    <string name="tab_story">Our Story</string>
+    <string name="tab_cart">Cart</string>
+    <string name="tab_account">Account</string>
+</resources>
