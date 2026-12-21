@@ -1,0 +1,27 @@
+== apksigner verify ==
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug
+V2 Signer: certificate SHA-256 digest: 74bc550a78d090496fbb5877581cec5418a1d1f34a7335d57052bb90ddb08d32
+V2 Signer: certificate SHA-1 digest: 9cbadd35eb7cde47498d5fe6ba16479cce8fef0a
+V2 Signer: certificate MD5 digest: 4f3652eff87ebaa61f2d4ac67e75370c
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: f221369919d77a43624c34d88a28e47ce22018208fa5efa14ca59ad49664ca11
+V2 Signer: public key SHA-1 digest: 551a48100ba5d02a50de8027d07d8e2243280797
+V2 Signer: public key MD5 digest: 224b1d6bbf14f0f91d46cca4fd817dbe
+== badging ==
+package: name='com.nuskhalab.app' versionCode='1' versionName='1.0.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+targetSdkVersion:'36'
+application-label:'Nuskha Lab'
+== manifest testOnly ==
+none
+== size ==
+-rw-r--r-- 1 runner runner 5970782 Dec 21 16:16 StoreApp-test.apk
