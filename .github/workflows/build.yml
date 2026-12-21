@@ -40,7 +40,7 @@ jobs:
           gh release create test-build StoreApp-test.apk -R "$GITHUB_REPOSITORY" \
             --title "Test app (latest build)" \
             --notes "Tap StoreApp-test.apk below to download, then open it on your Android phone to install." \
-            --target "$GITHUB_SHA" --latest
+            --target "$GITHUB_SHA" --latest=false
 
       - name: Check the APK and copy it to the apk-builds branch
         run: |
@@ -70,14 +70,30 @@ jobs:
             echo "No signing key yet: skipping the Play Store build. Run the 'Create upload key' workflow first."
           fi
 
-      - name: Build Play Store bundle (.aab)
+      - name: Build signed app (.apk for phones, .aab for Play Store)
         if: steps.key.outputs.path != ''
         env:
           SIGNING_KEYSTORE_PATH: ${{ steps.key.outputs.path }}
           SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle --no-daemon bundleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease
+
+      - name: Publish signed APK (Releases page + apk-builds branch)
+        if: steps.key.outputs.path != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk StoreApp.apk
+          gh release delete app-build --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create app-build StoreApp.apk -R "$GITHUB_REPOSITORY" \
+            --title "App (signed, latest build)" \
+            --notes "Tap StoreApp.apk to download, then install it on your Android phone." \
+            --target "$GITHUB_SHA" --latest=false
+          mkdir signed && cp StoreApp.apk signed/ && cd signed && git init -q && git checkout -q -b apk-signed
+          git -c user.name=ci -c user.email=ci@example.com add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "Signed APK from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apk-signed
 
       - uses: actions/upload-artifact@v4
         if: steps.key.outputs.path != ''
