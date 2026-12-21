@@ -42,6 +42,22 @@ jobs:
             --notes "Tap StoreApp-test.apk below to download, then open it on your Android phone to install." \
             --target "$GITHUB_SHA" --latest
 
+      - name: Check the APK and copy it to the apk-builds branch
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          {
+            echo "== apksigner verify =="; $BT/apksigner verify --verbose --print-certs StoreApp-test.apk 2>&1 | head -20
+            echo "== badging =="; $BT/aapt2 dump badging StoreApp-test.apk 2>&1 | grep -E "package:|sdkVersion|targetSdk|application-label:|native-code|testOnly" 
+            echo "== manifest testOnly =="; $BT/aapt2 dump xmltree StoreApp-test.apk --file AndroidManifest.xml 2>&1 | grep -i testOnly || echo "none"
+            echo "== size =="; ls -l StoreApp-test.apk
+          } > verify.txt
+          cat verify.txt
+          mkdir out && cp StoreApp-test.apk verify.txt out/
+          cd out && git init -q && git checkout -q -b apk-builds
+          git -c user.name=ci -c user.email=ci@example.com add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "APK from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apk-builds
+
       - name: Prepare signing key
         id: key
         env:
