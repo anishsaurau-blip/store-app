@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,6 +30,17 @@ jobs:
         with:
           name: test-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish test APK as a phone-friendly download (Releases page)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk StoreApp-test.apk
+          gh release delete test-build --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create test-build StoreApp-test.apk -R "$GITHUB_REPOSITORY" \
+            --title "Test app (latest build)" \
+            --notes "Tap StoreApp-test.apk below to download, then open it on your Android phone to install." \
+            --target "$GITHUB_SHA" --latest
 
       - name: Prepare signing key
         id: key
