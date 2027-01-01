@@ -66,10 +66,15 @@ $reply = curl_exec($c);
 $status = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
 $next = (string) curl_getinfo($c, CURLINFO_REDIRECT_URL);
 
-// Zoho sends the visitor on to returnURL only after it has taken the form
-$went = in_array($status, [301, 302, 303], true) && parse_url($next, PHP_URL_HOST) === 'vastuvika.com';
-if ($reply === false || !$went) {
-    error_log("lead.php: Zoho did not accept the form, status $status");   // no personal details in the log
-    out(502, 'zoho');
+// Zoho takes the form and then sends the visitor on to returnURL, by a redirect
+// or by a page (status 200) that holds that address.
+$page = $reply === false ? '' : str_replace('\\/', '/', html_entity_decode(substr($reply, (int) curl_getinfo($c, CURLINFO_HEADER_SIZE)), ENT_QUOTES | ENT_HTML5));
+$went = (in_array($status, [301, 302, 303], true) && parse_url($next, PHP_URL_HOST) === 'vastuvika.com')
+    || ($status === 200 && stripos($page, SITE) !== false);
+if (!$went) {
+    // For the log: the start of the page without the visitor's details
+    $start = preg_replace(['/\d{4,}/', '/\s+/'], ['#', ' '], str_ireplace($name, '[name]', substr($page, 0, 600)));
+    error_log("lead.php: Zoho reply not recognised, status $status, page: $start");
+    out(502, $status === 200 ? 'unconfirmed' : 'zoho');          // 200: it may well have arrived
 }
 out(200);

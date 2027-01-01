@@ -116,12 +116,12 @@ const FORM = {
     if (b.disabled) return;
     const name = val('v-name'), date = val('v-date'), label = b.textContent;
     b.disabled = true; b.textContent = 'Sending…'; $('.senderr', f)?.remove();
-    let ok = false, busy = false;
+    let ok = false, busy = false, unsure = false;
     try {
       const r = await fetch('/lead.php', { method: 'POST', body: new URLSearchParams({ name, mobile: mob, date, consent: $('#v-ok').checked ? '1' : '', website: val('v-web'), property: p.title, property_id: p.id, plot, type: p.type, location: p.loc + ', ' + p.district, ref: id, campaign: new URLSearchParams(location.search).get('utm_campaign') || '' }) });
-      busy = r.status === 429; ok = r.ok && (await r.json()).ok === true;
+      const j = await r.json(); busy = r.status === 429; ok = r.ok && j.ok === true; unsure = j.error === 'unconfirmed';
     } catch { }
-    if (!ok) { b.disabled = false; b.textContent = label; b.insertAdjacentHTML('beforebegin', `<p class="senderr" role="alert" style="margin:0">${busy ? 'Too many requests from this connection. Please try again in 10 minutes.' : 'Your request was not sent. Please check your internet and try again.'}</p>`); return; }
+    if (!ok) { b.disabled = false; b.textContent = label; b.insertAdjacentHTML('beforebegin', `<p class="senderr" role="alert" style="margin:0">${unsure ? 'We could not confirm that your request reached us. It may have arrived, so please wait a day for our call before you send it again.' : busy ? 'Too many requests from this connection. Please try again in 10 minutes.' : 'Your request was not sent. Please check your internet and try again.'}</p>`); return; }
     S.visits.unshift({ id, name, mobile: mob, prop: p.id, plot: +plot || 0, date, at: Date.now(), status: 'new', mine: true });
     alertTo('Admin', `New site visit ${id}: ${p.title}${plot ? ', plot ' + plot : ''}.`); save();
     f.outerHTML = `<div role="status"><h3>Request ${id} sent</h3><p>Our team will contact you on ${esc(mob)} to confirm the site visit.</p><a class="btn" href="#buyer">See my visits</a></div>`;
