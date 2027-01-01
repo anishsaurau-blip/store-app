@@ -111,7 +111,21 @@ const val = i => $('#' + i).value.trim();
 const FORM = {
   none() { },
   find() { F.city = ''; for (const k of ['district', 'q', 'type', 'budget', 'size']) F[k] = val('h-' + k); go('search'); },
-  visit(f) { const mob = val('v-mobile'), id = 'V-' + String(Date.now()).slice(-5); S.visits.unshift({ id, name: val('v-name'), mobile: mob, prop: +f.dataset.id, plot: +f.dataset.plot || 0, date: val('v-date'), at: Date.now(), status: 'new', mine: true }); alertTo('Admin', `New site visit ${id}: ${getP(f.dataset.id).title}${f.dataset.plot ? ', plot ' + f.dataset.plot : ''}.`); save(); f.outerHTML = `<div role="status"><h3>Visit ${id} is booked</h3><p>This is a demo, so nobody will call. The request now shows in the dealer and admin panels.</p><a class="btn" href="#buyer">See my visits</a></div>`; },
+  async visit(f) {
+    const b = $('button.pri', f), p = getP(f.dataset.id), mob = val('v-mobile'), plot = f.dataset.plot || '', id = 'V-' + String(Date.now()).slice(-5);
+    if (b.disabled) return;
+    const name = val('v-name'), date = val('v-date'), label = b.textContent;
+    b.disabled = true; b.textContent = 'Sending…'; $('.senderr', f)?.remove();
+    let ok = false, busy = false;
+    try {
+      const r = await fetch('/lead.php', { method: 'POST', body: new URLSearchParams({ name, mobile: mob, date, consent: $('#v-ok').checked ? '1' : '', website: val('v-web'), property: p.title, property_id: p.id, plot, type: p.type, location: p.loc + ', ' + p.district, ref: id, campaign: new URLSearchParams(location.search).get('utm_campaign') || '' }) });
+      busy = r.status === 429; ok = r.ok && (await r.json()).ok === true;
+    } catch { }
+    if (!ok) { b.disabled = false; b.textContent = label; b.insertAdjacentHTML('beforebegin', `<p class="senderr" role="alert" style="margin:0">${busy ? 'Too many requests from this connection. Please try again in 10 minutes.' : 'Your request was not sent. Please check your internet and try again.'}</p>`); return; }
+    S.visits.unshift({ id, name, mobile: mob, prop: p.id, plot: +plot || 0, date, at: Date.now(), status: 'new', mine: true });
+    alertTo('Admin', `New site visit ${id}: ${p.title}${plot ? ', plot ' + plot : ''}.`); save();
+    f.outerHTML = `<div role="status"><h3>Request ${id} sent</h3><p>Our team will contact you on ${esc(mob)} to confirm the site visit.</p><a class="btn" href="#buyer">See my visits</a></div>`;
+  },
   join(f) { const d = f.dataset.role === 'Main Dealer', id = (d ? 'D-' : 'SB-') + String(Date.now()).slice(-4); S.partners.push({ id, name: val('j-name'), role: f.dataset.role, district: val('j-district'), status: 'pending', pan: val('j-pan') === '1' }); save(); f.outerHTML = `<div class="box y" role="status"><h3>Application ${id} received</h3><p>Next, the admin reviews the KYC and stamp paper. In the demo you can open the admin panel and approve it yourself.</p><a class="btn" href="#admin-queue">Open approval queue</a></div>`; },
   addprop() { const sq = Math.round(+val('n-size') * +val('n-unit')); S.props.push({ id: Math.max(...S.props.map(p => p.id)) + 1, title: val('n-title'), type: val('n-type'), district: val('n-district'), city: val('n-district'), loc: val('n-loc'), w: 0, d: 0, sqft: sq, road: +val('n-road'), facing: val('n-face'), price: +val('n-price'), status: 'pending', dealer: ME.dealer, views: 0, colony: false, stage: 'Ready' }); save(); go('dealer-list'); toast('Sent for admin approval'); },
   lock() { const m = val('l-mobile'), p = +val('l-prop'), x = S.leads.find(l => l.mobile === m && left(l) > 0 && (l.broker !== ME.broker || l.prop === p)); if (x) return toast(x.broker === ME.broker ? 'This buyer is already locked to you for this property' : `This number is locked by another partner for ${left(x)} more days`); otp = { name: val('l-name'), mobile: m, prop: p, code: String(1000 + Math.random() * 9000 | 0) }; slip = null; render(true); $('#o-otp').focus(); },
